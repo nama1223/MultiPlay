@@ -116,6 +116,7 @@ export async function checkToken(): Promise<boolean> {
     method: 'DELETE',
     headers: adminHeaders(),
   })
-  // 401 以外（200/404/502など）は「認証は通った」とみなす
-  return r.status !== 401
+  // 2xx の時だけ「認証OK」とみなす（2026-11-28 是正: 旧実装は 401 以外＝OK で、
+  // Worker/B2 障害時の 502 や経路違いの 404 でもログイン成功扱いになっていた）
+  return r.ok
 }
