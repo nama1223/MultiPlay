@@ -6,6 +6,7 @@ A web app for uploading ensemble recordings and playing back / sharing them in s
 
 ## Links
 - Web app: https://nama1223.com/MultiPlay/
+- Store page: https://nama1223.com/Store/MultiPlay/MultiPlayStore.html
 - Nama Studio top: https://nama1223.com/
 
 ## Overview

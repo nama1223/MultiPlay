@@ -6,6 +6,7 @@
 
 ## リンク
 - アプリ本体: https://nama1223.com/MultiPlay/
+- 紹介ページ: https://nama1223.com/Store/MultiPlay/MultiPlayStore.html
 - Nama Studio トップ: https://nama1223.com/
 
 ## 概要
