@@ -24,6 +24,16 @@ export interface MpSongManifest {
   markers: MpMarker[]
 }
 
+export interface MpComment {
+  id: string
+  trackId: string
+  time: number
+  name: string
+  text: string
+  authorId: string
+  createdAt: number
+}
+
 export interface MpSongSummary {
   id: string
   title: string

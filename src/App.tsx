@@ -3,6 +3,11 @@ import { useAudioPlayer } from './hooks/useAudioPlayer'
 import { useSections } from './hooks/useSections'
 import { useSettings } from './hooks/useSettings'
 import { useSectionSync } from './hooks/useSectionSync'
+import { useComments } from './hooks/useComments'
+import { CommentPanel } from './components/CommentPanel'
+import { getCommentAuthorId } from './multiplay/api'
+import { getCurrentManifest } from './multiplay/bridge'
+import type { MpComment } from './multiplay/types'
 import { OrgInfo, getStoredOrgs, storeOrg } from './hooks/useOrgAuth'
 import { TrackSeekBar } from './components/SeekBar/TrackSeekBar'
 import { PlaybackControls } from './components/Controls/PlaybackControls'
@@ -154,6 +159,13 @@ export default function App() {
   const waveMenuRef = useRef<HTMLDivElement>(null)
   const onRemoteUpdate = useCallback((secs: Section[]) => importSections(secs), [importSections])
   const { lastSyncedAt, isDirty } = useSectionSync(fileKey, fileLoadCounter, mode, sections, onRemoteUpdate)
+  const { comments, commentError, post: postComment, remove: removeComment } =
+    useComments(fileKey, mode === 'play' || mode === 'comment')
+  const [selectedComment, setSelectedComment] = useState<MpComment | null>(null)
+  const jumpToComment = useCallback((c: MpComment) => {
+    seek(c.time)
+    setSelectedComment(c)
+  }, [seek])
 
   // ── チュートリアル連携（橋渡し） ──────────────────────────────────
   // ページID: files=曲一覧 / player=再生 / player-edit=編集 / player-settings=設定
@@ -617,6 +629,8 @@ export default function App() {
                 onSeek={seek}
                 onSectionUpdate={updateSection}
                 onSectionLabelClick={handleSectionLabelClick}
+                comments={comments}
+                onCommentClick={jumpToComment}
               />
 
               {mode !== 'settings' && (
@@ -648,7 +662,7 @@ export default function App() {
                 />
               )}
 
-              {mode !== 'settings' && (
+              {(mode === 'play' || mode === 'edit') && (
                 <SectionList
                   sections={sections}
                   mode={mode}
@@ -676,6 +690,43 @@ export default function App() {
                   redoCount={redoCount}
                   markerMode
                 />
+              )}
+
+              {mode === 'comment' && fileKey && (
+                <CommentPanel
+                  tracks={(getCurrentManifest()?.tracks ?? []).map(t => ({ id: t.id, name: t.name }))}
+                  comments={comments}
+                  currentTime={currentTime}
+                  isAdmin={isAdmin}
+                  error={commentError}
+                  selectedId={selectedComment?.id ?? null}
+                  onPost={postComment}
+                  onDelete={(id) => { removeComment(id); if (selectedComment?.id === id) setSelectedComment(null) }}
+                  onJump={jumpToComment}
+                />
+              )}
+
+              {selectedComment && (
+                <div className="mp-comment-popup" role="dialog" aria-label="コメント">
+                  <div className="mp-comment-popup-head">
+                    <span>{formatTime(selectedComment.time)}</span>
+                    <span>{(getCurrentManifest()?.tracks ?? []).find(t => t.id === selectedComment.trackId)?.name ?? ''}</span>
+                    {selectedComment.name && <span className="mp-comment-item-name">{selectedComment.name}</span>}
+                    <button className="mp-comment-popup-close" onClick={() => setSelectedComment(null)} aria-label="閉じる">✕</button>
+                  </div>
+                  <div className="mp-comment-popup-body">{selectedComment.text}</div>
+                  {(selectedComment.authorId === getCommentAuthorId() || isAdmin) && (
+                    <button
+                      className="mp-btn tiny danger"
+                      onClick={() => {
+                        if (window.confirm('このコメントを削除しますか？')) {
+                          removeComment(selectedComment.id)
+                          setSelectedComment(null)
+                        }
+                      }}
+                    >削除</button>
+                  )}
+                </div>
               )}
 
               {/* リバーブ調整はミキサーの真上、トラック音量は画面の最下段 */}

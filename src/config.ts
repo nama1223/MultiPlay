@@ -6,6 +6,10 @@ export function indexUrl(): string {
   return FIXTURES ? '/fixtures/api/index.json' : `${API_BASE}/api/index`
 }
 
+export function commentsUrl(id: string): string {
+  return FIXTURES ? `/fixtures/api/songs/${id}/comments.json` : `${API_BASE}/api/song/${id}/comments`
+}
+
 export function songUrl(id: string): string {
   return FIXTURES ? `/fixtures/api/songs/${id}/manifest.json` : `${API_BASE}/api/song/${id}`
 }

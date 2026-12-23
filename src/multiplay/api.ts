@@ -1,5 +1,5 @@
-import { API_BASE, FIXTURES, indexUrl, songUrl } from '../config'
-import type { MpIndex, MpSongManifest, MpStorageReport } from '../multiplay/types'
+import { API_BASE, FIXTURES, commentsUrl, indexUrl, songUrl } from '../config'
+import type { MpComment, MpIndex, MpSongManifest, MpStorageReport } from '../multiplay/types'
 
 const TOKEN_KEY = 'mp_admin_token'
 
@@ -119,4 +119,71 @@ export async function checkToken(): Promise<boolean> {
   // 2xx の時だけ「認証OK」とみなす（2026-11-28 是正: 旧実装は 401 以外＝OK で、
   // Worker/B2 障害時の 502 や経路違いの 404 でもログイン成功扱いになっていた）
   return r.ok
+}
+
+// ── コメント ──────────────────────────────────────────────────────────────
+const AUTHOR_KEY = 'mp_comment_author_id'
+const NAME_KEY = 'mp_comment_name'
+
+/** 削除用の投稿者識別（端末ごとのID。ログインは団体名で個人識別が無いため） */
+export function getCommentAuthorId(): string {
+  let id = localStorage.getItem(AUTHOR_KEY) ?? ''
+  if (!id) {
+    id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12)
+    localStorage.setItem(AUTHOR_KEY, id)
+  }
+  return id
+}
+export function getCommentName(): string { return localStorage.getItem(NAME_KEY) ?? '' }
+export function setCommentName(name: string) { localStorage.setItem(NAME_KEY, name) }
+
+// フィクスチャモードではメモリ内だけで投稿・削除を再現する
+let fixtureComments: MpComment[] | null = null
+
+export async function fetchComments(songId: string): Promise<MpComment[]> {
+  if (FIXTURES && fixtureComments) return fixtureComments
+  const sep = commentsUrl(songId).includes('?') ? '&' : '?'
+  const r = await fetch(`${commentsUrl(songId)}${sep}v=${Date.now()}`, { cache: 'no-store' })
+  if (!r.ok) throw new Error(`コメントの取得に失敗 (HTTP ${r.status})`)
+  const j = await r.json()
+  const list: MpComment[] = Array.isArray(j?.comments) ? j.comments : []
+  if (FIXTURES) fixtureComments = list
+  return list
+}
+
+export async function postComment(songId: string, input: { trackId: string; time: number; name: string; text: string }): Promise<MpComment[]> {
+  const authorId = getCommentAuthorId()
+  if (FIXTURES) {
+    const c: MpComment = {
+      id: 'c' + Date.now().toString(36), trackId: input.trackId,
+      time: Math.round(input.time * 1000) / 1000, name: input.name.trim(),
+      text: input.text.trim(), authorId, createdAt: Date.now(),
+    }
+    fixtureComments = [...(fixtureComments ?? []), c]
+    return fixtureComments
+  }
+  const r = await fetch(`${API_BASE}/api/song/${encodeURIComponent(songId)}/comments`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, authorId }),
+  })
+  if (!r.ok) throw new Error(`コメントの投稿に失敗 (HTTP ${r.status})`)
+  const j = await r.json()
+  return Array.isArray(j?.comments) ? j.comments : []
+}
+
+export async function deleteComment(songId: string, commentId: string): Promise<MpComment[]> {
+  if (FIXTURES) {
+    fixtureComments = (fixtureComments ?? []).filter(c => c.id !== commentId)
+    return fixtureComments
+  }
+  const token = getAdminToken()
+  const r = await fetch(`${API_BASE}/api/song/${encodeURIComponent(songId)}/comments/${encodeURIComponent(commentId)}`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ authorId: getCommentAuthorId() }),
+  })
+  if (r.status === 401) throw new Error('このコメントは削除できません')
+  if (!r.ok) throw new Error(`コメントの削除に失敗 (HTTP ${r.status})`)
+  const j = await r.json()
+  return Array.isArray(j?.comments) ? j.comments : []
 }

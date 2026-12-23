@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Section, AppMode } from '../../types'
 import { engine, getCurrentManifest } from '../../multiplay/bridge'
+import type { MpComment } from '../../multiplay/types'
 
 interface Props {
   currentTime: number
@@ -13,6 +14,9 @@ interface Props {
   onSeek: (time: number) => void
   onSectionUpdate: (id: string, updates: Partial<Section>) => void
   onSectionLabelClick: (id: string) => void
+  /** トラック上にふきだしマークを出すコメント */
+  comments?: MpComment[]
+  onCommentClick?: (comment: MpComment) => void
 }
 
 const LABEL_W = 46
@@ -28,7 +32,7 @@ const ZOOM_LEVELS = [1, 1.5, 2, 3, 4]
  * ラベル列は固定で、波形列だけがズーム（＋/−）と横スクロールの対象。
  * 再生中、再生ヘッドが見える範囲から出たら横スクロールを追いつかせる。
  */
-export function TrackSeekBar({ currentTime, duration, sections, mode, activeSectionId, rangeEndId, onSeek, onSectionUpdate, onSectionLabelClick }: Props) {
+export function TrackSeekBar({ currentTime, duration, sections, mode, activeSectionId, rangeEndId, onSeek, onSectionUpdate, onSectionLabelClick, comments = [], onCommentClick }: Props) {
   const waveRef = useRef<HTMLDivElement>(null)
   const hscrollRef = useRef<HTMLDivElement>(null)
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([])
@@ -302,6 +306,25 @@ export function TrackSeekBar({ currentTime, duration, sections, mode, activeSect
                 ))}
                 <div className="tseek-playhead" style={{ left: `${playFrac * 100}%` }} />
               </div>
+
+              {/* コメントのふきだしマーク（各トラックの該当位置） */}
+              {comments.map(c => {
+                const laneIdx = lanes.findIndex(l => l.id === c.trackId)
+                if (laneIdx < 0) return null
+                return (
+                  <button
+                    key={c.id}
+                    className="tseek-comment"
+                    style={{
+                      left: `${(c.time / safeDur) * 100}%`,
+                      top: STRIP_H + laneIdx * LANE_H + 2,
+                    }}
+                    title={c.name ? `${c.name}：${c.text}` : c.text}
+                    onPointerDown={e => e.stopPropagation()}
+                    onClick={e => { e.stopPropagation(); onCommentClick?.(c) }}
+                  >💬</button>
+                )
+              })}
 
               {/* 選択中の実効範囲をレーン領域に半透明で塗る（操作は透過させる） */}
               {rangeOverlay && (

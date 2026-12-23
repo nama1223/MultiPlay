@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function ModeSelector({ mode, onChange, showEdit = true }: Props) {
-  const modes = (['play', 'edit', 'settings'] as AppMode[]).filter(m => m !== 'edit' || showEdit)
+  const modes = (['play', 'edit', 'comment', 'settings'] as AppMode[]).filter(m => m !== 'edit' || showEdit)
   return (
     <div className="mode-selector">
       {modes.map((m) => (
@@ -17,7 +17,7 @@ export function ModeSelector({ mode, onChange, showEdit = true }: Props) {
           className={`mode-btn ${mode === m ? 'active' : ''}`}
           onClick={() => onChange(m)}
         >
-          {m === 'play' ? '▶ 再生' : m === 'edit' ? '✏️ 編集' : '⚙️ 設定'}
+          {m === 'play' ? '▶ 再生' : m === 'edit' ? '✏️ 編集' : m === 'comment' ? '💬 コメント' : '⚙️ 設定'}
         </button>
       ))}
     </div>
