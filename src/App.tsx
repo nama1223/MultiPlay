@@ -166,9 +166,18 @@ export default function App() {
     seek(c.time)
     setSelectedComment(c)
   }, [seek])
+  // ふきだしマークはトグル: 開いているコメントをもう一度押したら閉じる
+  const toggleCommentPopup = useCallback((c: MpComment) => {
+    if (selectedComment?.id === c.id) {
+      setSelectedComment(null)
+    } else {
+      seek(c.time)
+      setSelectedComment(c)
+    }
+  }, [seek, selectedComment])
 
   // ── チュートリアル連携（橋渡し） ──────────────────────────────────
-  // ページID: files=曲一覧 / player=再生 / player-edit=編集 / player-settings=設定
+  // ページID: files=曲一覧 / player=再生 / player-edit=編集 / player-comment=コメント / player-settings=設定
   const screenRef = useRef(screen)
   screenRef.current = screen
   const modeRef = useRef(mode)
@@ -180,16 +189,16 @@ export default function App() {
       navigate: (id: string) => {
         if (id === 'files') {
           if (orgRef.current) setScreen('files')
-        } else if (id === 'player' || id === 'player-edit' || id === 'player-settings') {
+        } else if (id === 'player' || id === 'player-edit' || id === 'player-comment' || id === 'player-settings') {
           setScreen('player')
-          setMode(id === 'player-edit' ? 'edit' : id === 'player-settings' ? 'settings' : 'play')
+          setMode(id === 'player-edit' ? 'edit' : id === 'player-comment' ? 'comment' : id === 'player-settings' ? 'settings' : 'play')
         }
       },
       currentPage: () => {
         const s = screenRef.current
         if (s !== 'player') return s
         const m = modeRef.current
-        return m === 'edit' ? 'player-edit' : m === 'settings' ? 'player-settings' : 'player'
+        return m === 'edit' ? 'player-edit' : m === 'comment' ? 'player-comment' : m === 'settings' ? 'player-settings' : 'player'
       },
       // チュートリアルの章の途中で触れる可能性のある、この端末内の設定キー
       // （章の開始時に保存し、終了・中断時に復元する。管理者トークンと団体リストは対象外）
@@ -630,7 +639,7 @@ export default function App() {
                 onSectionUpdate={updateSection}
                 onSectionLabelClick={handleSectionLabelClick}
                 comments={comments}
-                onCommentClick={jumpToComment}
+                onCommentClick={toggleCommentPopup}
               />
 
               {mode !== 'settings' && (

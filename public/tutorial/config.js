@@ -1,13 +1,13 @@
 /* MultiPlay 用チュートリアル設定（NamaTutorial キット v1）
    キャラの口調: 基本は丁寧語。文末は「です」「ます」の代わりに「ナマ」を語幹へ直接付ける（規格参照）
-   ページID: files=曲一覧 / player=プレイヤー(再生) / player-edit=プレイヤー(編集) / player-settings=プレイヤー(設定)
+   ページID: files=曲一覧 / player=プレイヤー(再生) / player-edit=プレイヤー(編集) / player-comment=プレイヤー(コメント) / player-settings=プレイヤー(設定)
    橋渡し（src/App.tsx の MultiPlayTutorialBridge）がモード切替まで面倒を見る
    管理者専用機能（曲データの編集・トラック管理・管理画面）はこの案内では扱わない */
 window.NAMA_TUTORIAL_CONFIG = {
   appId: 'multiplay',
   assetBase: 'tutorial/img/',
   buttonImage: 'tutorial/img/tutorial-button.png',
-  buttonPages: ['files', 'player', 'player-edit', 'player-settings'], // ログイン画面と管理画面には出さない
+  buttonPages: ['files', 'player', 'player-edit', 'player-comment', 'player-settings'], // ログイン画面と管理画面には出さない
   startWithCurrentChapter: true, // 初回は「今いる画面の章」から始める（曲リンクでプレイヤーへ直行する人が多いため）
   bridge: 'MultiPlayTutorialBridge',
   introTitle: 'MultiPlayの使い方',
@@ -48,6 +48,17 @@ window.NAMA_TUTORIAL_CONFIG = {
         { page: 'player-edit', target: '.flag-editor', mode: 'free', pose: 'point', text: 'マーカーを選ぶと出る、位置の微調整パネルナマ。数字を直接入れたり、下のボタンで少しずつ動かしたりできナマ。名前の変更は、リストの名前を押すとできナマ。変更は自動で保存されナマ。' },
         { page: 'player-edit', target: '.section-list', mode: 'free', pose: 'point', text: 'マーカーの削除は、行の右側の削除ボタンからナマ。間違えて消さないよう、ボタンを2回押して初めて消える作りナマ。上の「元に戻す」ボタンで、直前の操作を取り消すこともできナマ。' }
       ]
+    }    ,
+    {
+      id: 'comment', page: 'player', title: 'コメント', desc: 'トラックの好きな位置へコメントを残す', icon: 'yay', since: 1,
+      steps: [
+        { page: 'player', target: '.mode-selector', mode: 'tap', pose: 'point', text: 'コメントの章ナマ。曲の好きな位置、好きなパートに、ふきだしのコメントを残せるナマ。上のボタンで「コメント」を押して、コメントモードへ切り替えるナマ。' },
+        { page: 'player-comment', target: '.mp-comment-form', mode: 'free', pose: 'point', text: 'ここが投稿欄ナマ。コメントの位置は今の再生位置で、再生したり波形を押したりすると位置も一緒に動くナマ。付けたいパートを選んで、本文を書いて「投稿」を押すナマ。名前は空欄でも大丈夫で、書いた時だけ表示されナマ。' },
+        { page: 'player-comment', target: '.tseek-scroll', mode: 'tap', pose: 'point', text: '投稿したコメントは、そのパートの波形の上に💬マークで付くナマ。マークを押すと中身が開いて、もう一度押すと閉じナマ。試しに押してみるナマ。' },
+        { page: 'player-comment', target: '.mp-comment-list', mode: 'free', pose: 'point', text: '下にはコメントの一覧が、曲の中の位置の順に並ぶナマ。行を押すと、その位置へ移動して中身も開くナマ。実際に押してみるナマ。' },
+        { page: 'player-comment', target: '.mp-comments', pose: 'point', text: '自分の投稿には削除ボタンが出るナマ。消したい時はそのボタンからナマ。他の人の投稿は消せない作りナマ。コメントは団体のみんなで共有されるので、気軽に、でも少しだけ優しく書くナマ。' }
+      ]
     }
+
   ]
 };
