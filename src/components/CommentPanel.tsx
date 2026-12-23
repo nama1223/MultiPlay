@@ -13,8 +13,53 @@ interface Props {
   error: string
   selectedId: string | null
   onPost: (input: { trackId: string; time: number; name: string; text: string }) => Promise<void>
+  onUpdate: (commentId: string, input: { name: string; text: string }) => Promise<void>
   onDelete: (commentId: string) => void
   onJump: (comment: MpComment) => void
+}
+
+/** コメント修正フォーム（ポップアップと一覧で共用） */
+export function CommentEditForm({ comment, onSave, onCancel }: {
+  comment: MpComment
+  onSave: (input: { name: string; text: string }) => Promise<void>
+  onCancel: () => void
+}) {
+  const [name, setName] = useState(comment.name)
+  const [text, setText] = useState(comment.text)
+  const [saving, setSaving] = useState(false)
+  const save = async () => {
+    if (!text.trim() || saving) return
+    setSaving(true)
+    try { await onSave({ name, text }) } catch { /* エラーはパネル上部に表示される */ } finally { setSaving(false) }
+  }
+  return (
+    <div className="mp-comment-edit" onClick={e => e.stopPropagation()}>
+      <input
+        className="mp-input mp-comment-name"
+        value={name}
+        onChange={e => setName(e.target.value)}
+        placeholder="名前（空欄可）"
+        maxLength={40}
+        aria-label="名前（空欄可）"
+      />
+      <textarea
+        className="mp-input mp-comment-text"
+        value={text}
+        onChange={e => setText(e.target.value)}
+        placeholder="コメントを書く"
+        maxLength={500}
+        rows={2}
+        aria-label="コメント本文"
+        autoFocus
+      />
+      <div className="mp-comment-edit-btns">
+        <button className="mp-btn primary" onClick={save} disabled={!text.trim() || saving}>
+          {saving ? '保存中…' : '保存'}
+        </button>
+        <button className="mp-btn" onClick={onCancel} disabled={saving}>キャンセル</button>
+      </div>
+    </div>
+  )
 }
 
 /**
@@ -22,11 +67,12 @@ interface Props {
  * 投稿位置は再生位置に追随する（再生位置をいじると投稿位置も動く）。
  * 一覧は時系列（曲内の位置順）で、タップでその位置へジャンプする。
  */
-export function CommentPanel({ tracks, comments, currentTime, isAdmin, error, selectedId, onPost, onDelete, onJump }: Props) {
+export function CommentPanel({ tracks, comments, currentTime, isAdmin, error, selectedId, onPost, onUpdate, onDelete, onJump }: Props) {
   const [trackId, setTrackId] = useState('')
   const [name, setName] = useState(() => getCommentName())
   const [text, setText] = useState('')
   const [posting, setPosting] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const authorId = getCommentAuthorId()
   const trackName = (id: string) => tracks.find(t => t.id === id)?.name ?? id
 
@@ -110,7 +156,23 @@ export function CommentPanel({ tracks, comments, currentTime, isAdmin, error, se
             <span className="mp-comment-item-body">
               {c.name && <span className="mp-comment-item-name">{c.name}：</span>}
               {c.text}
+              {c.updatedAt && <span className="mp-comment-edited">（修正済み）</span>}
+              {editingId === c.id && (
+                <CommentEditForm
+                  comment={c}
+                  onSave={async input => { await onUpdate(c.id, input); setEditingId(null) }}
+                  onCancel={() => setEditingId(null)}
+                />
+              )}
             </span>
+            {(c.authorId === authorId || isAdmin) && editingId !== c.id && (
+              <button
+                className="mp-btn tiny mp-comment-edit-btn"
+                onClick={e => { e.stopPropagation(); setEditingId(c.id) }}
+              >
+                修正
+              </button>
+            )}
             {(c.authorId === authorId || isAdmin) && (
               <button
                 className="mp-btn tiny danger mp-comment-delete"

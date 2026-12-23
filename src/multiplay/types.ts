@@ -32,6 +32,7 @@ export interface MpComment {
   text: string
   authorId: string
   createdAt: number
+  updatedAt?: number
 }
 
 export interface MpSongSummary {

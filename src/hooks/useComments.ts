@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MpComment } from '../multiplay/types'
-import { deleteComment, fetchComments, postComment } from '../multiplay/api'
+import { deleteComment, fetchComments, postComment, updateComment } from '../multiplay/api'
 import { FIXTURES } from '../config'
 import { nextPollDelayMs } from './useSectionSync'
 
@@ -102,5 +102,16 @@ export function useComments(songId: string | null, active: boolean) {
     }
   }, [songId, apply])
 
-  return { comments, commentError: error, post, remove }
+  const update = useCallback(async (commentId: string, input: { name: string; text: string }) => {
+    if (!songId) return
+    setError('')
+    try {
+      apply(await updateComment(songId, commentId, input))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'コメントの修正に失敗しました')
+      throw e
+    }
+  }, [songId, apply])
+
+  return { comments, commentError: error, post, remove, update }
 }

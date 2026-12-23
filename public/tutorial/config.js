@@ -56,7 +56,7 @@ window.NAMA_TUTORIAL_CONFIG = {
         { page: 'player-comment', target: '.mp-comment-form', mode: 'free', pose: 'point', text: 'ここが投稿欄ナマ。コメントの位置は今の再生位置で、再生したり波形を押したりすると位置も一緒に動くナマ。付けたいパートを選んで、本文を書いて「投稿」を押すナマ。名前は空欄でも大丈夫で、書いた時だけ表示されナマ。' },
         { page: 'player-comment', target: '.tseek-scroll', mode: 'tap', pose: 'point', text: '投稿したコメントは、そのパートの波形の上に💬マークで付くナマ。マークを押すと中身が開いて、もう一度押すと閉じナマ。試しに押してみるナマ。' },
         { page: 'player-comment', target: '.mp-comment-list', mode: 'free', pose: 'point', text: '下にはコメントの一覧が、曲の中の位置の順に並ぶナマ。行を押すと、その位置へ移動して中身も開くナマ。実際に押してみるナマ。' },
-        { page: 'player-comment', target: '.mp-comments', pose: 'point', text: '自分の投稿には削除ボタンが出るナマ。消したい時はそのボタンからナマ。他の人の投稿は消せない作りナマ。コメントは団体のみんなで共有されるので、気軽に、でも少しだけ優しく書くナマ。' }
+        { page: 'player-comment', target: '.mp-comments', pose: 'point', text: '自分の投稿には修正と削除のボタンが出るナマ。直したい時や消したい時はそのボタンからナマ。他の人の投稿は消せない作りナマ。コメントは団体のみんなで共有されるので、気軽に、でも少しだけ優しく書くナマ。' }
       ]
     }
 

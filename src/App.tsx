@@ -4,7 +4,7 @@ import { useSections } from './hooks/useSections'
 import { useSettings } from './hooks/useSettings'
 import { useSectionSync } from './hooks/useSectionSync'
 import { useComments } from './hooks/useComments'
-import { CommentPanel } from './components/CommentPanel'
+import { CommentPanel, CommentEditForm } from './components/CommentPanel'
 import { getCommentAuthorId } from './multiplay/api'
 import { getCurrentManifest } from './multiplay/bridge'
 import type { MpComment } from './multiplay/types'
@@ -159,9 +159,14 @@ export default function App() {
   const waveMenuRef = useRef<HTMLDivElement>(null)
   const onRemoteUpdate = useCallback((secs: Section[]) => importSections(secs), [importSections])
   const { lastSyncedAt, isDirty } = useSectionSync(fileKey, fileLoadCounter, mode, sections, onRemoteUpdate)
-  const { comments, commentError, post: postComment, remove: removeComment } =
+  const { comments, commentError, post: postComment, remove: removeComment, update: updateComment } =
     useComments(fileKey, mode === 'play' || mode === 'comment')
-  const [selectedComment, setSelectedComment] = useState<MpComment | null>(null)
+  const [selectedCommentRaw, setSelectedComment] = useState<MpComment | null>(null)
+  const [editingPopup, setEditingPopup] = useState(false)
+  // 修正・ポーリングで内容が変わったらポップアップ表示も追随させる
+  const selectedComment = selectedCommentRaw
+    ? (comments.find(c => c.id === selectedCommentRaw.id) ?? selectedCommentRaw)
+    : null
   const jumpToComment = useCallback((c: MpComment) => {
     seek(c.time)
     setSelectedComment(c)
@@ -710,6 +715,7 @@ export default function App() {
                   error={commentError}
                   selectedId={selectedComment?.id ?? null}
                   onPost={postComment}
+                  onUpdate={updateComment}
                   onDelete={(id) => { removeComment(id); if (selectedComment?.id === id) setSelectedComment(null) }}
                   onJump={jumpToComment}
                 />
@@ -721,9 +727,26 @@ export default function App() {
                     <span>{formatTime(selectedComment.time)}</span>
                     <span>{(getCurrentManifest()?.tracks ?? []).find(t => t.id === selectedComment.trackId)?.name ?? ''}</span>
                     {selectedComment.name && <span className="mp-comment-item-name">{selectedComment.name}</span>}
-                    <button className="mp-comment-popup-close" onClick={() => setSelectedComment(null)} aria-label="閉じる">✕</button>
+                    <button className="mp-comment-popup-close" onClick={() => { setSelectedComment(null); setEditingPopup(false) }} aria-label="閉じる">✕</button>
                   </div>
-                  <div className="mp-comment-popup-body">{selectedComment.text}</div>
+                  {editingPopup ? (
+                    <CommentEditForm
+                      comment={selectedComment}
+                      onSave={async input => { await updateComment(selectedComment.id, input); setEditingPopup(false) }}
+                      onCancel={() => setEditingPopup(false)}
+                    />
+                  ) : (
+                    <div className="mp-comment-popup-body">
+                      {selectedComment.text}
+                      {selectedComment.updatedAt && <span className="mp-comment-edited">（修正済み）</span>}
+                    </div>
+                  )}
+                  {(selectedComment.authorId === getCommentAuthorId() || isAdmin) && !editingPopup && (
+                    <button
+                      className="mp-btn tiny"
+                      onClick={() => setEditingPopup(true)}
+                    >修正</button>
+                  )}
                   {(selectedComment.authorId === getCommentAuthorId() || isAdmin) && (
                     <button
                       className="mp-btn tiny danger"

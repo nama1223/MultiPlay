@@ -187,3 +187,22 @@ export async function deleteComment(songId: string, commentId: string): Promise<
   const j = await r.json()
   return Array.isArray(j?.comments) ? j.comments : []
 }
+
+export async function updateComment(songId: string, commentId: string, input: { name: string; text: string }): Promise<MpComment[]> {
+  if (FIXTURES) {
+    fixtureComments = (fixtureComments ?? []).map(c => c.id === commentId
+      ? { ...c, name: input.name.trim().slice(0, 40), text: input.text.trim(), updatedAt: Date.now() }
+      : c)
+    return fixtureComments
+  }
+  const token = getAdminToken()
+  const r = await fetch(`${API_BASE}/api/song/${encodeURIComponent(songId)}/comments/${encodeURIComponent(commentId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ ...input, authorId: getCommentAuthorId() }),
+  })
+  if (r.status === 401) throw new Error('このコメントは修正できません')
+  if (!r.ok) throw new Error(`コメントの修正に失敗 (HTTP ${r.status})`)
+  const j = await r.json()
+  return Array.isArray(j?.comments) ? j.comments : []
+}
